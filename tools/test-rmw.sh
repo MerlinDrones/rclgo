@@ -12,6 +12,8 @@
 #
 # Usage: tools/test-rmw.sh [go test flags...]   (default: -count=1 ./...)
 # Set RMWS to choose, e.g. RMWS="rmw_fastrtps_cpp rmw_cyclonedds_cpp".
+# Set RECORD=<dir> to leave a record of each RMW's run in <dir>/<rmw>
+# (tools/testrecord).
 : "${ROS_DISTRO:=jazzy}"
 # shellcheck disable=SC1090
 source "/opt/ros/${ROS_DISTRO}/setup.bash" # before set -u: it reads unset variables
@@ -79,7 +81,11 @@ for rmw in $RMWS; do
 			continue
 		fi
 	fi
-	RMW_IMPLEMENTATION=$rmw go test "${args[@]}" || status=1
+	if [ -n "${RECORD:-}" ]; then
+		RMW_IMPLEMENTATION=$rmw go run ./tools/testrecord -dir "$RECORD/$rmw" -- "${args[@]}" || status=1
+	else
+		RMW_IMPLEMENTATION=$rmw go test "${args[@]}" || status=1
+	fi
 	stop_router
 done
 exit $status
